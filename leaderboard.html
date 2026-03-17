@@ -1,0 +1,607 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Live Leaderboard - Championship Arena</title>
+    <link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Barlow+Condensed:wght@400;600;800&display=swap" rel="stylesheet">
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        :root {
+            --primary: #FF3366;
+            --secondary: #FFD700;
+            --tertiary: #00FFF0;
+            --dark: #0A0E1A;
+            --darker: #050710;
+        }
+
+        body {
+            font-family: 'Barlow Condensed', sans-serif;
+            background: var(--darker);
+            color: #fff;
+            min-height: 100vh;
+            overflow-x: hidden;
+            position: relative;
+        }
+
+        /* Animated Background */
+        .bg-animation {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            z-index: 0;
+            overflow: hidden;
+        }
+
+        .grid-line {
+            position: absolute;
+            background: rgba(0, 255, 240, 0.05);
+        }
+
+        .grid-line.horizontal {
+            width: 100%;
+            height: 1px;
+            animation: slideRight 20s linear infinite;
+        }
+
+        .grid-line.vertical {
+            width: 1px;
+            height: 100%;
+            animation: slideDown 20s linear infinite;
+        }
+
+        @keyframes slideRight {
+            from { transform: translateX(-100%); }
+            to { transform: translateX(100%); }
+        }
+
+        @keyframes slideDown {
+            from { transform: translateY(-100%); }
+            to { transform: translateY(100%); }
+        }
+
+        .orb {
+            position: absolute;
+            border-radius: 50%;
+            filter: blur(60px);
+            opacity: 0.3;
+            animation: float 15s ease-in-out infinite;
+        }
+
+        .orb1 {
+            width: 400px;
+            height: 400px;
+            background: var(--primary);
+            top: 10%;
+            left: 10%;
+            animation-delay: 0s;
+        }
+
+        .orb2 {
+            width: 300px;
+            height: 300px;
+            background: var(--secondary);
+            top: 60%;
+            right: 10%;
+            animation-delay: 5s;
+        }
+
+        .orb3 {
+            width: 350px;
+            height: 350px;
+            background: var(--tertiary);
+            bottom: 10%;
+            left: 50%;
+            animation-delay: 10s;
+        }
+
+        @keyframes float {
+            0%, 100% { transform: translate(0, 0) scale(1); }
+            33% { transform: translate(50px, -50px) scale(1.1); }
+            66% { transform: translate(-30px, 30px) scale(0.9); }
+        }
+
+        .container {
+            position: relative;
+            z-index: 1;
+            padding: 2rem;
+            max-width: 1600px;
+            margin: 0 auto;
+        }
+
+        /* Header */
+        header {
+            text-align: center;
+            margin-bottom: 3rem;
+            position: relative;
+        }
+
+        .header-live {
+            display: inline-flex;
+            align-items: center;
+            gap: 0.5rem;
+            background: rgba(255, 51, 102, 0.2);
+            border: 2px solid var(--primary);
+            padding: 0.5rem 1.5rem;
+            border-radius: 50px;
+            margin-bottom: 1rem;
+            animation: pulse 2s ease infinite;
+        }
+
+        .live-dot {
+            width: 12px;
+            height: 12px;
+            background: var(--primary);
+            border-radius: 50%;
+            animation: blink 1s ease infinite;
+        }
+
+        @keyframes blink {
+            0%, 100% { opacity: 1; }
+            50% { opacity: 0.3; }
+        }
+
+        h1 {
+            font-family: 'Bebas Neue', cursive;
+            font-size: 7rem;
+            letter-spacing: 0.15em;
+            background: linear-gradient(135deg, var(--primary) 0%, var(--secondary) 50%, var(--tertiary) 100%);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+            text-transform: uppercase;
+            margin-bottom: 0.5rem;
+            animation: slideDown 0.8s ease;
+            position: relative;
+        }
+
+        @keyframes slideDown {
+            from {
+                opacity: 0;
+                transform: translateY(-50px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        .subtitle {
+            font-size: 1.5rem;
+            color: var(--tertiary);
+            letter-spacing: 0.3em;
+            text-transform: uppercase;
+            font-weight: 600;
+        }
+
+        /* Games Tabs */
+        .tabs {
+            display: flex;
+            justify-content: center;
+            gap: 1rem;
+            margin-bottom: 3rem;
+            animation: fadeIn 1s ease 0.3s backwards;
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; }
+            to { opacity: 1; }
+        }
+
+        .tab {
+            padding: 1rem 3rem;
+            background: rgba(255, 255, 255, 0.03);
+            border: 2px solid rgba(255, 255, 255, 0.1);
+            border-radius: 15px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            font-family: 'Bebas Neue', cursive;
+            font-size: 2rem;
+            letter-spacing: 0.1em;
+            display: flex;
+            align-items: center;
+            gap: 1rem;
+            backdrop-filter: blur(10px);
+        }
+
+        .tab:hover {
+            transform: translateY(-5px);
+            border-color: rgba(255, 255, 255, 0.3);
+        }
+
+        .tab.active {
+            background: linear-gradient(135deg, var(--primary), rgba(124, 58, 237, 0.5));
+            border-color: var(--primary);
+            box-shadow: 0 0 30px rgba(255, 51, 102, 0.4);
+        }
+
+        .tab-icon {
+            font-size: 2.5rem;
+            filter: drop-shadow(0 0 10px currentColor);
+        }
+
+        /* Leaderboard */
+        .leaderboard {
+            display: none;
+            animation: fadeInScale 0.5s ease;
+        }
+
+        .leaderboard.active {
+            display: block;
+        }
+
+        @keyframes fadeInScale {
+            from {
+                opacity: 0;
+                transform: scale(0.95);
+            }
+            to {
+                opacity: 1;
+                transform: scale(1);
+            }
+        }
+
+        .podium {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 2rem;
+            max-width: 1200px;
+            margin: 0 auto 3rem;
+            align-items: end;
+        }
+
+        .podium-place {
+            text-align: center;
+            position: relative;
+        }
+
+        .podium-place:nth-child(1) { order: 2; }
+        .podium-place:nth-child(2) { order: 1; }
+        .podium-place:nth-child(3) { order: 3; }
+
+        .medal {
+            font-size: 4rem;
+            margin-bottom: 1rem;
+            display: inline-block;
+            animation: bounce 2s ease infinite;
+        }
+
+        @keyframes bounce {
+            0%, 100% { transform: translateY(0); }
+            50% { transform: translateY(-10px); }
+        }
+
+        .podium-rank {
+            font-family: 'Bebas Neue', cursive;
+            font-size: 8rem;
+            line-height: 1;
+            opacity: 0.15;
+            position: absolute;
+            top: -2rem;
+            left: 50%;
+            transform: translateX(-50%);
+            z-index: -1;
+        }
+
+        .podium-name {
+            font-family: 'Bebas Neue', cursive;
+            font-size: 2.5rem;
+            letter-spacing: 0.1em;
+            margin-bottom: 0.5rem;
+            text-transform: uppercase;
+        }
+
+        .podium-score {
+            font-size: 3rem;
+            font-weight: 800;
+            background: linear-gradient(135deg, var(--secondary), #FFA500);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+        }
+
+        .podium-platform {
+            background: rgba(255, 255, 255, 0.05);
+            border: 2px solid rgba(255, 255, 255, 0.1);
+            border-radius: 15px;
+            padding: 2rem;
+            margin-top: 1rem;
+            position: relative;
+            overflow: hidden;
+            backdrop-filter: blur(10px);
+        }
+
+        .podium-place:nth-child(1) .podium-platform {
+            height: 300px;
+            border-color: var(--secondary);
+            box-shadow: 0 0 40px rgba(255, 215, 0, 0.3);
+        }
+
+        .podium-place:nth-child(2) .podium-platform {
+            height: 250px;
+            border-color: #C0C0C0;
+        }
+
+        .podium-place:nth-child(3) .podium-platform {
+            height: 200px;
+            border-color: #CD7F32;
+        }
+
+        .ranking-list {
+            max-width: 1200px;
+            margin: 0 auto;
+        }
+
+        .rank-item {
+            background: rgba(255, 255, 255, 0.03);
+            border: 2px solid rgba(255, 255, 255, 0.1);
+            border-radius: 15px;
+            padding: 1.5rem 2rem;
+            margin-bottom: 1rem;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            backdrop-filter: blur(10px);
+            transition: all 0.3s ease;
+            animation: slideInLeft 0.5s ease backwards;
+        }
+
+        .rank-item:nth-child(1) { animation-delay: 0.1s; }
+        .rank-item:nth-child(2) { animation-delay: 0.15s; }
+        .rank-item:nth-child(3) { animation-delay: 0.2s; }
+        .rank-item:nth-child(4) { animation-delay: 0.25s; }
+        .rank-item:nth-child(5) { animation-delay: 0.3s; }
+
+        @keyframes slideInLeft {
+            from {
+                opacity: 0;
+                transform: translateX(-30px);
+            }
+            to {
+                opacity: 1;
+                transform: translateX(0);
+            }
+        }
+
+        .rank-item:hover {
+            background: rgba(255, 255, 255, 0.06);
+            border-color: var(--primary);
+            transform: translateX(10px);
+        }
+
+        .rank-info {
+            display: flex;
+            align-items: center;
+            gap: 2rem;
+        }
+
+        .rank-number {
+            font-family: 'Bebas Neue', cursive;
+            font-size: 3rem;
+            color: var(--tertiary);
+            min-width: 60px;
+        }
+
+        .rank-name {
+            font-size: 2rem;
+            font-weight: 600;
+            letter-spacing: 0.05em;
+        }
+
+        .rank-score {
+            font-family: 'Bebas Neue', cursive;
+            font-size: 3.5rem;
+            color: var(--secondary);
+            text-shadow: 0 0 20px rgba(255, 215, 0, 0.4);
+        }
+
+        .empty-state {
+            text-align: center;
+            padding: 4rem 2rem;
+            opacity: 0.5;
+        }
+
+        .empty-state-icon {
+            font-size: 5rem;
+            margin-bottom: 1rem;
+        }
+
+        .empty-state-text {
+            font-family: 'Bebas Neue', cursive;
+            font-size: 2rem;
+            letter-spacing: 0.1em;
+        }
+
+        /* Score change animation */
+        @keyframes scoreChange {
+            0% { transform: scale(1); }
+            50% { transform: scale(1.2); color: var(--tertiary); }
+            100% { transform: scale(1); }
+        }
+
+        .score-changed {
+            animation: scoreChange 0.5s ease;
+        }
+    </style>
+</head>
+<body>
+    <div class="bg-animation">
+        <div class="orb orb1"></div>
+        <div class="orb orb2"></div>
+        <div class="orb orb3"></div>
+        <div class="grid-line horizontal" style="top: 20%;"></div>
+        <div class="grid-line horizontal" style="top: 40%;"></div>
+        <div class="grid-line horizontal" style="top: 60%;"></div>
+        <div class="grid-line horizontal" style="top: 80%;"></div>
+        <div class="grid-line vertical" style="left: 20%;"></div>
+        <div class="grid-line vertical" style="left: 40%;"></div>
+        <div class="grid-line vertical" style="left: 60%;"></div>
+        <div class="grid-line vertical" style="left: 80%;"></div>
+    </div>
+
+    <div class="container">
+        <header>
+            <div class="header-live">
+                <div class="live-dot"></div>
+                <span>LIVE</span>
+            </div>
+            <h1>Championship Arena</h1>
+            <div class="subtitle">Live Leaderboard</div>
+        </header>
+
+        <div class="tabs">
+            <div class="tab active" onclick="switchGame('archery')" data-game="archery">
+                <span class="tab-icon">🏹</span>
+                <span>Archery</span>
+            </div>
+            <div class="tab" onclick="switchGame('dart')" data-game="dart">
+                <span class="tab-icon">🎯</span>
+                <span>Dart</span>
+            </div>
+            <div class="tab" onclick="switchGame('chess')" data-game="chess">
+                <span class="tab-icon">♔</span>
+                <span>Chess</span>
+            </div>
+        </div>
+
+        <div class="leaderboard active" id="archery-board"></div>
+        <div class="leaderboard" id="dart-board"></div>
+        <div class="leaderboard" id="chess-board"></div>
+    </div>
+
+    <script>
+        let currentGame = 'archery';
+        let previousScores = {};
+
+        // Initialize storage if needed
+        function initStorage() {
+            if (!localStorage.getItem('leaderboard')) {
+                localStorage.setItem('leaderboard', JSON.stringify({
+                    archery: [],
+                    dart: [],
+                    chess: []
+                }));
+            }
+        }
+
+        // Get data
+        function getData() {
+            return JSON.parse(localStorage.getItem('leaderboard'));
+        }
+
+        // Switch game tab
+        function switchGame(game) {
+            currentGame = game;
+            
+            // Update tabs
+            document.querySelectorAll('.tab').forEach(tab => {
+                tab.classList.remove('active');
+            });
+            document.querySelector(`[data-game="${game}"]`).classList.add('active');
+
+            // Update boards
+            document.querySelectorAll('.leaderboard').forEach(board => {
+                board.classList.remove('active');
+            });
+            document.getElementById(`${game}-board`).classList.add('active');
+
+            renderLeaderboard(game);
+        }
+
+        // Render leaderboard
+        function renderLeaderboard(game) {
+            const data = getData();
+            const players = data[game].sort((a, b) => b.score - a.score);
+            const board = document.getElementById(`${game}-board`);
+
+            if (players.length === 0) {
+                board.innerHTML = `
+                    <div class="empty-state">
+                        <div class="empty-state-icon">🏆</div>
+                        <div class="empty-state-text">No players yet - Check back soon!</div>
+                    </div>
+                `;
+                return;
+            }
+
+            // Top 3 podium
+            let podiumHtml = '<div class="podium">';
+            for (let i = 0; i < Math.min(3, players.length); i++) {
+                const player = players[i];
+                const medals = ['🥇', '🥈', '🥉'];
+                const scoreClass = hasScoreChanged(game, player.id, player.score) ? 'score-changed' : '';
+                
+                podiumHtml += `
+                    <div class="podium-place">
+                        <div class="podium-rank">${i + 1}</div>
+                        <div class="medal">${medals[i]}</div>
+                        <div class="podium-name">${player.name}</div>
+                        <div class="podium-score ${scoreClass}">${player.score}</div>
+                        <div class="podium-platform"></div>
+                    </div>
+                `;
+            }
+            podiumHtml += '</div>';
+
+            // Rest of rankings
+            let rankingsHtml = '<div class="ranking-list">';
+            for (let i = 3; i < players.length; i++) {
+                const player = players[i];
+                const scoreClass = hasScoreChanged(game, player.id, player.score) ? 'score-changed' : '';
+                
+                rankingsHtml += `
+                    <div class="rank-item">
+                        <div class="rank-info">
+                            <div class="rank-number">#${i + 1}</div>
+                            <div class="rank-name">${player.name}</div>
+                        </div>
+                        <div class="rank-score ${scoreClass}">${player.score}</div>
+                    </div>
+                `;
+            }
+            rankingsHtml += '</div>';
+
+            board.innerHTML = podiumHtml + rankingsHtml;
+            
+            // Update previous scores
+            updatePreviousScores(game, players);
+        }
+
+        // Check if score changed
+        function hasScoreChanged(game, playerId, currentScore) {
+            const key = `${game}-${playerId}`;
+            const changed = previousScores[key] !== undefined && previousScores[key] !== currentScore;
+            return changed;
+        }
+
+        // Update previous scores
+        function updatePreviousScores(game, players) {
+            players.forEach(player => {
+                const key = `${game}-${player.id}`;
+                previousScores[key] = player.score;
+            });
+        }
+
+        // Initialize
+        initStorage();
+        renderLeaderboard('archery');
+
+        // Listen for storage changes (updates from admin panel)
+        window.addEventListener('storage', () => {
+            renderLeaderboard(currentGame);
+        });
+
+        // Refresh every 2 seconds to catch changes
+        setInterval(() => {
+            renderLeaderboard(currentGame);
+        }, 2000);
+    </script>
+</body>
+</html>
